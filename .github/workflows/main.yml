@@ -1,3 +1,4 @@
+
 name: Extract S26U DAX XML
 on: workflow_dispatch
 jobs:
@@ -7,20 +8,22 @@ jobs:
       - name: Download & Extract dax-default.xml
         run: |
           sudo apt-get update && sudo apt-get install -y lz4 p7zip-full erofs-utils android-sdk-libsparse-utils
-          pip install git+https://github.com
-          git clone --depth=1 https://github.com /tmp/otatools
-          gcc -O2 -o /usr/local/bin/lpunpack /tmp/otatools/partition_tools/lpunpack.cc -I/tmp/otatools/partition_tools/include -I/tmp/otatools/liblp/include -I/tmp/otatools/base/include -I/tmp/otatools/core/include /tmp/otatools/liblp/*.cpp /tmp/otatools/base/*.cpp -lstdc++ -lpthread -lz -lcrypto 2>/dev/null || true
-          VER=$(python3 -m samloader -m SM-S948B -r INS checkupdate || python3 -m samloader -m SM-S948B -r EUX checkupdate)
-          CSC=$(python3 -m samloader -m SM-S948B -r INS checkupdate >/dev/null 2>&1 && echo INS || echo EUX)
-          echo "Downloading SM-S948B ($CSC) version: $VER"
+          pip install samloader
+          if VER=$(python3 -m samloader -m SM-S948B -r INS checkupdate 2>/dev/null); then
+            CSC=INS
+          else
+            CSC=EUX
+            VER=$(python3 -m samloader -m SM-S948B -r EUX checkupdate)
+          fi
+          echo "Downloading SM-S948B ($CSC): $VER"
           mkdir fw && cd fw
           python3 -m samloader -m SM-S948B -r "$CSC" download -v "$VER" -O .
           python3 -m samloader -m SM-S948B -r "$CSC" decrypt -v "$VER" -i *.enc4 -o fw.zip
           unzip fw.zip "AP_*"
           tar -xf AP_*.tar.md5 super.img.lz4
           lz4 -d super.img.lz4 super.img
-          simg2img super.img super_raw.img || mv super.img super_raw.img
-          7z x super_raw.img vendor.img || lpunpack super_raw.img . vendor
+          simg2img super.img super_raw.img 2>/dev/null || mv super.img super_raw.img
+          7z x super_raw.img vendor.img
           fsck.erofs --extract=vendor_out vendor.img
           cp vendor_out/etc/dolby/dax-default.xml ../s26u_dax-default.xml
       - uses: actions/upload-artifact@v4
