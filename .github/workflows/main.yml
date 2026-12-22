@@ -16,9 +16,13 @@ jobs:
           sudo apt-get update && sudo apt-get install -y lz4 p7zip-full erofs-utils android-sdk-libsparse-utils
           pip install --break-system-packages gdown
           mkdir fw && cd fw
-          gdown "${{ inputs.gdrive_url }}" -O ap_file
-          tar -xf ap_file super.img.lz4
-          rm -f ap_file
+          FILE_ID=$(echo "${{ inputs.gdrive_url }}" | grep -oE '[a-zA-Z0-9_-]{25,}' | head -n 1)
+          echo "Downloading Google Drive ID: $FILE_ID"
+          gdown "$FILE_ID" -O ap_zip.zip
+          unzip ap_zip.zip
+          rm -f ap_zip.zip
+          tar -xf AP_*.tar.md5 super.img.lz4
+          rm -f AP_*.tar.md5
           lz4 -d super.img.lz4 super.img
           rm -f super.img.lz4
           simg2img super.img super_raw.img 2>/dev/null || mv super.img super_raw.img
