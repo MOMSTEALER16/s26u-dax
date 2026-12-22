@@ -1,0 +1,24 @@
+name: Extract S26U DAX XML
+on: workflow_dispatch
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download & Extract dax-default.xml
+        run: |
+          sudo apt-get update && sudo apt-get install -y lz4 p7zip-full erofs-utils
+          pip install git+https://github.com
+          VER=$(python3 -m samloader -m SM-S948B -r INS checkupdate)
+          mkdir fw && cd fw
+          python3 -m samloader -m SM-S948B -r INS download -v "$VER" -O .
+          python3 -m samloader -m SM-S948B -r INS decrypt -v "$VER" -i *.enc4 -o fw.zip
+          unzip fw.zip "AP_*"
+          tar -xf AP_*.tar.md5 super.img.lz4
+          lz4 -d super.img.lz4 super.img
+          7z x super.img vendor.img
+          fsck.erofs --extract=vendor_out vendor.img
+          cp vendor_out/etc/dolby/dax-default.xml ../s26u_dax-default.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s26u_dax-default
+          path: s26u_dax-default.xml
