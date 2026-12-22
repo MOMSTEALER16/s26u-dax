@@ -1,21 +1,22 @@
-name: Extract SamFw DAX XML
+name: Extract SamFw GDrive DAX XML
 on:
   workflow_dispatch:
     inputs:
-      fw_url:
-        description: 'Paste the direct SamFw firmware ZIP URL here'
+      gdrive_url:
+        description: 'Paste the SamFw Google Drive link here'
         required: true
         type: string
 jobs:
   extract:
     runs-on: ubuntu-latest
     steps:
-      - name: Download & Extract dax-default.xml
+      - name: Download from Google Drive & Extract dax-default.xml
         run: |
           set -e
-          sudo apt-get update && sudo apt-get install -y lz4 p7zip-full erofs-utils android-sdk-libsparse-utils curl
+          sudo apt-get update && sudo apt-get install -y lz4 p7zip-full erofs-utils android-sdk-libsparse-utils
+          pip install --break-system-packages gdown
           mkdir fw && cd fw
-          curl -fL -A "Mozilla/5.0" "${{ inputs.fw_url }}" -o fw.zip
+          gdown --fuzzy "${{ inputs.gdrive_url }}" -O fw.zip
           unzip fw.zip "AP_*"
           tar -xf AP_*.tar.md5 super.img.lz4
           lz4 -d super.img.lz4 super.img
