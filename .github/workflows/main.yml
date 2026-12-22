@@ -1,27 +1,30 @@
-name: Extract SamFw GDrive DAX XML
+name: Extract SamFw AP GDrive DAX XML
 on:
   workflow_dispatch:
     inputs:
       gdrive_url:
-        description: 'Paste the SamFw Google Drive link here'
+        description: 'Paste the SamFw AP Google Drive link here'
         required: true
         type: string
 jobs:
   extract:
     runs-on: ubuntu-latest
     steps:
-      - name: Download from Google Drive & Extract dax-default.xml
+      - name: Download AP from Google Drive & Extract dax-default.xml
         run: |
           set -e
           sudo apt-get update && sudo apt-get install -y lz4 p7zip-full erofs-utils android-sdk-libsparse-utils
           pip install --break-system-packages gdown
           mkdir fw && cd fw
-          gdown --fuzzy "${{ inputs.gdrive_url }}" -O fw.zip
-          unzip fw.zip "AP_*"
-          tar -xf AP_*.tar.md5 super.img.lz4
+          gdown --fuzzy "${{ inputs.gdrive_url }}" -O ap_file
+          tar -xf ap_file super.img.lz4
+          rm -f ap_file
           lz4 -d super.img.lz4 super.img
+          rm -f super.img.lz4
           simg2img super.img super_raw.img 2>/dev/null || mv super.img super_raw.img
+          rm -f super.img
           7z x super_raw.img vendor.img
+          rm -f super_raw.img
           fsck.erofs --extract=vendor_out vendor.img
           cp vendor_out/etc/dolby/dax-default.xml ../s26u_dax-default.xml
       - uses: actions/upload-artifact@v4
