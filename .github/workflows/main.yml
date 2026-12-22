@@ -1,5 +1,11 @@
-name: Extract S26U DAX XML
-on: workflow_dispatch
+name: Extract SamFw DAX XML
+on:
+  workflow_dispatch:
+    inputs:
+      fw_url:
+        description: 'Paste the direct SamFw firmware ZIP URL here'
+        required: true
+        type: string
 jobs:
   extract:
     runs-on: ubuntu-latest
@@ -7,32 +13,9 @@ jobs:
       - name: Download & Extract dax-default.xml
         run: |
           set -e
-          sudo apt-get update && sudo apt-get install -y lz4 p7zip-full erofs-utils android-sdk-libsparse-utils curl libxml2-utils
-          GH="https://github.com"
-          pip install --break-system-packages "git+${GH}/martinetd/samloader.git"
-          FOUND_MODEL=""
-          FOUND_CSC=""
-          FOUND_VER=""
-          for M in SM-S948B SM-S948U1 SM-S948U SM-S9480 SM-S948N; do
-            for C in INS EUX XAA XAR TMB CHC KOO; do
-              URL="https://ospserver.net{C}/${M}/version.xml"
-              if XML=$(curl -fsSL "$URL" 2>/dev/null) && echo "$XML" | grep -q "<latest"; then
-                VER=$(echo "$XML" | xmllint --xpath 'string(//firmware/version/latest)' - 2>/dev/null || true)
-                if [ -n "$VER" ]; then
-                  FOUND_MODEL="$M"
-                  FOUND_CSC="$C"
-                  FOUND_VER="$VER"
-                  break 2
-                fi
-              fi
-            done
-          done
-          echo "Found: $FOUND_MODEL ($FOUND_CSC) -> $FOUND_VER"
-          test -n "$FOUND_VER"
+          sudo apt-get update && sudo apt-get install -y lz4 p7zip-full erofs-utils android-sdk-libsparse-utils curl
           mkdir fw && cd fw
-          python3 -m samloader -m "$FOUND_MODEL" -r "$FOUND_CSC" -i 350000000000000 download -v "$FOUND_VER" -O .
-          ENC_FILE=$(ls *.enc4 | head -n 1)
-          python3 -m samloader -m "$FOUND_MODEL" -r "$FOUND_CSC" -i 350000000000000 decrypt -v "$FOUND_VER" -V 4 -i "$ENC_FILE" -o fw.zip
+          curl -fL -A "Mozilla/5.0" "${{ inputs.fw_url }}" -o fw.zip
           unzip fw.zip "AP_*"
           tar -xf AP_*.tar.md5 super.img.lz4
           lz4 -d super.img.lz4 super.img
