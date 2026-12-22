@@ -17,7 +17,6 @@ jobs:
           pip install --break-system-packages gdown
           mkdir fw && cd fw
           FILE_ID=$(echo "${{ inputs.gdrive_url }}" | grep -oE '[a-zA-Z0-9_-]{25,}' | head -n 1)
-          echo "Downloading Google Drive ID: $FILE_ID"
           gdown "$FILE_ID" -O ap_zip.zip
           unzip ap_zip.zip
           rm -f ap_zip.zip
@@ -27,9 +26,9 @@ jobs:
           rm -f super.img.lz4
           simg2img super.img super_raw.img 2>/dev/null || mv super.img super_raw.img
           rm -f super.img
-          7z x super_raw.img vendor.img
+          7z x super_raw.img vendor_a.img
           rm -f super_raw.img
-          fsck.erofs --extract=vendor_out vendor.img
+          fsck.erofs --extract=vendor_out vendor_a.img
           cp vendor_out/etc/dolby/dax-default.xml ../s26u_dax-default.xml
       - uses: actions/upload-artifact@v4
         with:
