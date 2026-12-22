@@ -1,4 +1,3 @@
-
 name: Extract S26U DAX XML
 on: workflow_dispatch
 jobs:
@@ -8,7 +7,8 @@ jobs:
       - name: Download & Extract dax-default.xml
         run: |
           sudo apt-get update && sudo apt-get install -y lz4 p7zip-full erofs-utils android-sdk-libsparse-utils
-          pip install samloader
+          GH="https://github.com"
+          pip install --break-system-packages "git+${GH}/martinetd/samloader.git"
           if VER=$(python3 -m samloader -m SM-S948B -r INS checkupdate 2>/dev/null); then
             CSC=INS
           else
